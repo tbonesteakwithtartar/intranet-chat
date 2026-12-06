@@ -1,0 +1,11 @@
+# Your settings for the Intranet chat package. Save as /homeassistant/intranet_chat_config.yaml (beside
+# configuration.yaml, NOT in packages/), then check the configuration and restart.
+
+# Seconds between two messages reaching the screens, so quick messages are not merged into one.
+pace: 1
+
+# Optional. Phones come by themselves from the Home Assistant Companion app (every phone with the app). List a phone
+# here to give it a name of your own, or when its notify action does not follow its device's name. `notify` is the
+# end of its notify action: notify.mobile_app_pixel_7 is mobile_app_pixel_7.
+phones: []
+#  - { notify: mobile_app_pixel_7, name: Thom }

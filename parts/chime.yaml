@@ -1,0 +1,77 @@
+# Only on a screen with a speaker (the feature speaker, ts_speaker): a chime for a message that comes in, which one,
+# how loud, for which messages, and quiet hours.
+select:
+  - platform: template
+    id: intranet_chat_sound
+    name: "Messenger chime sound"
+    icon: mdi:bell-ring-outline
+    optimistic: true
+    restore_value: true
+    options: ["Ding-dong", "Soft", "Knock"]
+    initial_option: "Ding-dong"
+    entity_category: config
+  - platform: template
+    id: intranet_chat_chime_for
+    name: "Messenger chime for"
+    icon: mdi:bell-badge-outline
+    optimistic: true
+    restore_value: true
+    options: ["All messages", "Direct only", "Off"]
+    initial_option: "All messages"
+    entity_category: config
+
+number:
+  - platform: template
+    id: intranet_chat_volume
+    name: "Messenger chime volume"
+    icon: mdi:volume-high
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 100
+    step: 10
+    initial_value: 70
+    unit_of_measurement: "%"
+    entity_category: config
+  - platform: template
+    id: intranet_chat_quiet_from
+    name: "Messenger quiet from"
+    icon: mdi:weather-night
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 22
+    unit_of_measurement: "h"
+    entity_category: config
+  - platform: template
+    id: intranet_chat_quiet_until
+    name: "Messenger quiet until"
+    icon: mdi:weather-sunset-up
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 23
+    step: 1
+    initial_value: 7
+    unit_of_measurement: "h"
+    entity_category: config
+
+switch:
+  - platform: template
+    id: intranet_chat_quiet_on
+    name: "Messenger quiet hours"
+    icon: mdi:bell-sleep-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+intranet_chat:
+  speaker: ts_speaker
+  sound: intranet_chat_sound
+  chime_for: intranet_chat_chime_for
+  volume: intranet_chat_volume
+  quiet_on: intranet_chat_quiet_on
+  quiet_from: intranet_chat_quiet_from
+  quiet_until: intranet_chat_quiet_until

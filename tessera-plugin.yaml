@@ -1,0 +1,41 @@
+# Intranet chat: a messenger between your Tessera screens (and your phones), through your own Home Assistant. Every
+# word is a key into translations/<language>.json, part "app". Fields: docs/MANIFEST.md of the plugins repository.
+id: intranet_chat
+version: 0.1.0
+api: "0.29"
+icon: bell
+maintainer: tbonesteakwithtartar
+license: MIT
+stage: beta
+topics: [home, tech]
+boards: any
+requires:
+  psram: true
+flash_kb: 140
+permissions:
+  home_assistant_actions: [script.intranet_chat_send, script.intranet_chat_contacts]
+  ha_commands: ["call_service:script.intranet_chat_history"]
+settings:
+  - { key: messenger_popup, label: setting_popup, hint: setting_popup_hint }
+  - { key: messenger_chime_sound, label: setting_sound, hint: setting_sound_hint }
+  - { key: messenger_chime_volume, label: setting_volume }
+  - { key: messenger_chime_for, label: setting_chime_for, hint: setting_chime_for_hint }
+  - { key: messenger_quiet_hours, label: setting_quiet, hint: setting_quiet_hint }
+  - { key: messenger_quiet_from, label: setting_quiet_from }
+  - { key: messenger_quiet_until, label: setting_quiet_until }
+parts:
+  - { id: chime, file: parts/chime.yaml, label: part_chime, hint: part_chime_hint, features: [speaker], default: true, flash_kb: 72 }
+cards:
+  - { id: chat, name: card_name, wide: true }
+tiles:
+  - id: inbox
+    name: tile_name
+    sizes: { min: 2x2, max: 4x4, full: true }
+    memory: 14000
+    options:
+      - { id: messages, kind: entity, domains: [sensor], attributes: [kind, n, f, to, s, t, p1, p2, p3, p4, p5], label: messages_entity }
+      - { id: contacts, kind: entity, domains: [sensor], attributes: [entries, known], label: contacts_entity }
+      - { id: q1, kind: text, label: quick1, default: "On my way" }
+      - { id: q2, kind: text, label: quick2, default: "OK" }
+      - { id: q3, kind: text, label: quick3, default: "5 min" }
+      - { id: q4, kind: text, label: quick4, default: "Thanks" }

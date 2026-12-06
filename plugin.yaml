@@ -1,0 +1,14 @@
+# What a screen gets when it takes this plugin: the messenger, and its popup setting, kept on the screen and shown in
+# Home Assistant, on the screen's settings page and in the editor. The chime and its settings come with the part
+# parts/chime.yaml, on a screen with a speaker.
+switch:
+  - platform: template
+    id: intranet_chat_popup_on
+    name: "Messenger popup"
+    icon: mdi:message-badge-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+intranet_chat:
+  popup_on: intranet_chat_popup_on
