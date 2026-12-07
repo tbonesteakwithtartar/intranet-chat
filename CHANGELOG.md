@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 - 2026-12-07
+- **The popup drawn whole**: over a quiet page it was a pale, see-through card. The first second the popup and the dim
+  around it are drawn again four times (as in the Meshtastic chat).
+- Bubbles are plain rounded rectangles, without a tail.
+- A chat has no line over it (its name is on the card), so two bubbles fit above the open keyboard.
+
 ## 0.2.2 - 2026-12-07
 - **Fix** (package): a change to the list (add, rename, move, remove, a screen's hello) started from an empty list, so
   adding a third contact left only All screens and that one. A trigger's actions have no `this`; the package now reads

@@ -1094,9 +1094,9 @@ class ChatView {
   }
 
   void build_chat() {
-    feedback_ = add_line(CHATS, Font::BODY, theme::MUTED, 0, top_, width_);
+    feedback_ = add_line(CHATS, Font::BODY, theme::MUTED, 0, gap_, width_);
     lv_obj_set_style_text_align(feedback_, LV_TEXT_ALIGN_CENTER, 0);
-    chat_hint_ = add_line(CHATS, Font::BODY, theme::MUTED, 0, top_ + body_h_ + gap_, width_);
+    chat_hint_ = add_line(CHATS, Font::BODY, theme::MUTED, 0, gap_ + body_h_ + gap_, width_);
     lv_obj_set_style_text_align(chat_hint_, LV_TEXT_ALIGN_CENTER, 0);
     sent_label_ = add_line(CHATS, Font::BODY, theme::MUTED, 0, 0, width_);
     lv_obj_set_style_text_align(sent_label_, LV_TEXT_ALIGN_RIGHT, 0);
@@ -1478,21 +1478,16 @@ class ChatView {
       case RENAME:
         title = plugin_->text("rename");
         break;
-      default: {  // a chat: its name and whether it is there
-        Conversation *c = chat();
-        if (c != nullptr) {
-          const Contact *who = contact_of(*store_, c->key);
-          online = who != nullptr && who->kind == 's' && who->online;
-          const std::string sep = tui::covers("·", Font::BODY_LARGE) ? " · " : ", ";
-          title = direct_ ? about(plugin_, *store_, c->key)
-                          : name_of(plugin_, *store_, c->key) + sep + about(plugin_, *store_, c->key);
+      default:  // a chat: nothing over it, so two bubbles fit above the keyboard; its name is on the card
+        if (!direct_) {
+          Conversation *c = chat();
+          if (c != nullptr)
+            title = name_of(plugin_, *store_, c->key);
         }
-        if (online)
-          x = gap_ * 4;
         break;
-      }
     }
-    show_part(online_, (view_ & CHATS) && online);
+    show_part(online_, false);
+    (void) online;
     lv_obj_set_pos(title_, x, (bar_h_ - tui::line_height(page_ && view_ == LIST ? Font::TITLE : Font::BODY_LARGE)) / 2);
     tui::set_text(title_, title);
     const theme::Role role = view_ != EDIT ? theme::INK : picked_ >= 0 ? theme::ACCENT : theme::MUTED;
@@ -1693,7 +1688,7 @@ class ChatView {
       return;
     }
     const int bottom = view_ == KEYBOARD ? keyboard_bottom_ : chat_bottom_;
-    const bool room = bottom - top_ >= body_h_ * 2;
+    const bool room = bottom - gap_ >= body_h_ * 2;
     const bool feedback = feedback_ticks_ > 0 && room && view_ == CHAT;
     tui::set_text(feedback_, feedback ? plugin_->text(sent_ ? "sent" : "failed") : "");
     tui::set_text(chat_hint_, c->count == 0 && room ? plugin_->text("empty") : "");
@@ -1708,7 +1703,8 @@ class ChatView {
     if (stamp == laid_)
       return;
     laid_ = stamp;
-    lay_bubbles(*c, bottom, top_ + (feedback ? body_h_ + gap_ : 0));
+    const int top = direct_ ? gap_ : top_;  // from the inbox in the card the name stands over the chat
+    lay_bubbles(*c, bottom, top + (feedback ? body_h_ + gap_ : 0));
   }
 
   std::string stamp_of(uint32_t at) const {
@@ -1748,7 +1744,8 @@ class ChatView {
       const Message &m = c.history[i];
       const Message *newer = i + 1 < c.count ? &c.history[i + 1] : nullptr;
       const Message *older = i > 0 ? &c.history[i - 1] : nullptr;
-      const bool tail = newer == nullptr || !same_side(m, *newer);
+      const bool tail = false;  // plain rounded bubbles, no tail
+      (void) newer;
       const bool first = older == nullptr || !same_side(m, *older);
       const bool name = names && !m.mine && first;
       const bool pause = m.at != 0 && (older == nullptr || older->at == 0 || m.at > older->at + 15 * 60);
@@ -1777,7 +1774,7 @@ class ChatView {
         repaint(b.tail_part[k], paint);
       lv_obj_set_pos(b.block, x, y);
       lv_obj_set_size(b.block, w, h);
-      const int radius = std::min(h / 2, body_h_);
+      const int radius = std::min(h / 2, std::max(gap_ * 3, body_h_ * 2 / 3));
       lv_obj_set_style_radius(b.block, radius, 0);
       if (tail)
         lay_tail(b, m.mine, x, y, w, h, radius);
@@ -2134,6 +2131,8 @@ class MessagePopup : public tessera::Popup {
     const int body_h = tui::line_height(Font::BODY);
     const int key_h = std::max(tui::mm(9), tui::line_height(Font::BODY_LARGE) + gap * 2);
     const Store &s = plugin_->store();
+    room_ = c.parent;
+    redraws_ = 4;
 
     // The first row: the avatar as large as the close key, the name, and "now".
     avatar_ = tui::block(c.parent, theme::MARK_BLUE);
@@ -2217,6 +2216,18 @@ class MessagePopup : public tessera::Popup {
 
   void on_theme() override { paint(); }
 
+  // The popup drawn whole, also on a screen that showed it only in part: the first second, four times, LVGL draws the
+  // popup and the dim around it again, as an ordinary change under it does. On a Guition 4848S040 a popup over a quiet
+  // page stays a pale, see-through card without its words until something under it changes (as in the mesh chat).
+  void on_interval(uint32_t) override {
+    if (redraws_ <= 0 || room_ == nullptr)
+      return;
+    redraws_--;
+    lv_obj_t *card = lv_obj_get_parent(room_);
+    lv_obj_t *over = card != nullptr ? lv_obj_get_parent(card) : nullptr;
+    lv_obj_invalidate(over != nullptr ? over : room_);
+  }
+
   void on_tap() override {
     const tessera::Point p = tessera::tap_point();
     if (p.y < keys_y_ || p.y >= keys_y_ + key_h_)
@@ -2253,7 +2264,8 @@ class MessagePopup : public tessera::Popup {
   char key_[KEY]{};
   char title_text_[NAME + 8]{};
   char body_text_[240]{};
-  int keys_y_{0}, key_h_{0}, kw_{0}, reply_x_{0}, dismiss_x_{0};
+  int keys_y_{0}, key_h_{0}, kw_{0}, reply_x_{0}, dismiss_x_{0}, redraws_{0};
+  lv_obj_t *room_{nullptr};
   lv_obj_t *avatar_{nullptr}, *letters_{nullptr}, *title_{nullptr}, *now_{nullptr}, *body_{nullptr}, *chime_{nullptr};
   lv_obj_t *dismiss_{nullptr}, *reply_{nullptr}, *dismiss_label_{nullptr}, *reply_label_{nullptr};
 };
