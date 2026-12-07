@@ -75,7 +75,8 @@
     "setting_volume": "Messenger chime volume",
     "setting_chime_for": "Messenger chime for",
     "setting_quiet": "Messenger quiet hours",
-    "none_short": "Choose the two sensors in the editor"
+    "none_short": "Choose the two sensors in the editor",
+    "about_ha": "Through Home Assistant"
   },
   "app": {
     "name": "Intranet chat",

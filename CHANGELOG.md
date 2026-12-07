@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-07
+- **Start a chat from your phone**: the package makes To, Message and Send for a card in the Home Assistant app
+  (README, "Start a chat from your phone"). It goes out as the phone of whoever pressed Send.
+- Screens take a message from any sender of Home Assistant (an automation, a person without a phone), not only from
+  screens and phones; the README's automation example works now.
+
 ## 0.1.1 - 2026-12-07
 - The hint "Choose the inbox and contacts sensors" no longer draws over the list: with a list it is a line at the
   bottom.

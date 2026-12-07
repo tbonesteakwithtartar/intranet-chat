@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.1.1)
+# Intranet chat for Tessera (version 0.2.0)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -108,8 +108,47 @@ Tessera gives this board no speaker, so a chime needs the **NS4168 speaker** plu
 ### Phones
 
 A phone with the Home Assistant app is offered under Edit, **Add screen or phone**. A message to it arrives as a
-notification titled with the screen's name; long-press (Android) or pull down (iPhone) and type in **Reply**. The phone
-cannot start a chat by itself; it answers the screen that wrote last.
+notification titled with the screen's name; long-press (Android) or pull down (iPhone) and type in **Reply**.
+
+### Start a chat from your phone
+
+The package makes three entities for a card in the Home Assistant app: **Intranet chat to** (the screens and All
+screens), **Message** and **Intranet chat send**. Send goes out as the phone of whoever pressed it (their person's
+device tracker of the app), so the screen shows it in that phone's chat and its answer comes back to that phone. A login
+without a phone sends under its name.
+
+Add it to a dashboard: Edit dashboard, Add card, Manual, and paste:
+
+```yaml
+type: vertical-stack
+title: Messages
+cards:
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: select.intranet_chat_to
+        name: To
+      - entity: input_text.intranet_chat_text
+        name: Message
+      - entity: button.intranet_chat_send
+        name: Send
+  - type: markdown
+    content: >-
+      {%- set to = states('input_text.intranet_chat_to_key') or 'all' -%}
+      {%- set ns = namespace(m=[]) -%}
+      {%- for e in state_attr('sensor.intranet_chat_log', 'log') or [] -%}
+        {%- if (to == 'all' and e.to == 'all') or (to != 'all' and (e.f == to or e.to == to)) -%}
+          {%- set ns.m = ns.m + [e] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- for e in ns.m[-10:] %}
+      **{{ e.s }}** {{ as_datetime(e.t).strftime('%H:%M') if e.t else '' }}: {{ e.m }}
+      {%- else %}
+      No messages yet.
+      {%- endfor %}
+```
+
+Type the message, press Enter (or tap outside the field) so it is kept, then Send.
 
 ### Messages from automations
 

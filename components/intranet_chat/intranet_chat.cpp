@@ -77,7 +77,8 @@ template <class S> static std::string plain(const S &s) { return std::string(s.c
 static bool valid_key(const std::string &key) {
   if (key == ALL)
     return true;
-  if (key.size() < 3 || key.size() >= KEY || key[1] != ':' || (key[0] != 's' && key[0] != 'p'))
+  // s: a screen, p: a phone, anything else (u: a person without a phone, an automation's own) a sender of Home Assistant
+  if (key.size() < 3 || key.size() >= KEY || key[1] != ':' || key[0] < 'a' || key[0] > 'z')
     return false;
   for (size_t i = 2; i < key.size(); i++) {
     const char c = key[i];
@@ -362,6 +363,8 @@ static std::string about(IntranetChat *plugin, const Store &s, const char *key) 
     return plugin->text("about_all");
   if (kind == 'p')
     return plugin->text("about_phone");
+  if (kind != 's')
+    return plugin->text("about_ha");
   const Contact *c = contact_of(s, key);
   return plugin->text(c != nullptr && c->online ? "about_online" : "about_offline");
 }
