@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.2.1)
+# Intranet chat for Tessera (version 0.2.2)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -9,7 +9,7 @@ Chat between your Tessera screens, and with your phones, through your own Home A
   Under your newest message: Sending, Sent or Not sent.
 - **The keyboard** along the bottom of the glass, with Shift (and a capital by itself at the start of a sentence),
   numbers and a second page of symbols, and a round send key.
-- **Edit**: remove someone from the list (the red disc, then Remove), **Rename** (for every screen), **Move** (then
+- **Edit**: remove someone from the list (the red disc, then Remove), rename (tap the name; for every screen), **Move** (then
   Here on the place it goes), and **Add screen or phone** for what is not on the list. The order stays as you set it:
   a new message never moves a chat.
 - **A popup** for a new message: who sent it, what, the chime that played, and **Dismiss** and **Reply** (Reply opens

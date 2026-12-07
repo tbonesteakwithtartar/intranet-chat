@@ -1009,8 +1009,11 @@ class ChatView {
     const int remove_w = std::max(tui::mm(9), tui::text_width(plugin_->text("remove"), Font::BODY_LARGE) + pad_ * 3);
     remove_w_ = remove_w;
     rename_w_ = std::max(tui::mm(13), tui::text_width(plugin_->text("rename"), Font::BODY_LARGE) + pad_ * 3);
+    // One key at the right of a row in Edit: Move, Here, Cancel, or Remove after a tap on the red disc.
     move_w_ = std::max({tui::mm(11), tui::text_width(plugin_->text("move"), Font::BODY_LARGE) + pad_ * 3,
-                        tui::text_width(plugin_->text("here"), Font::BODY_LARGE) + pad_ * 3});
+                        tui::text_width(plugin_->text("here"), Font::BODY_LARGE) + pad_ * 3,
+                        tui::text_width(plugin_->text("cancel"), Font::BODY_LARGE) + pad_ * 3,
+                        tui::text_width(plugin_->text("remove"), Font::TITLE) + pad_ * 3});
     time_w_ = tui::text_width("Wed 30 Sep", Font::BODY) + gap_;
     const int badge_w = tui::text_width("99", Font::BODY) + gap_ * 4;
     badge_w_ = badge_w;
@@ -1049,30 +1052,26 @@ class ChatView {
       lv_obj_set_style_text_align(r.count, LV_TEXT_ALIGN_CENTER, 0);
       r.line = add_block(ROWS, pad_ + av + pad_, y + row_h - edge_, width_ - pad_ * 2 - av, edge_, LINE, false);
       lv_obj_set_style_radius(r.line, 0, 0);
-      // In Edit: Rename and Move at the right end of the row; their taps come before the row's.
+      // In Edit: one key at the right end, Move (or Remove after a tap on the red disc); a tap on the name renames.
       const int move_x = width_ - pad_ - move_w_;
-      const int rename_x = move_x - gap_ - rename_w_;
-      r.rename = add_block(EDIT, rename_x, y + (row_h - key_h) / 2, rename_w_, key_h, CHIP, true);
-      round(r.rename);
-      r.rename_label = add_line(EDIT, Font::BODY_LARGE, theme::ACCENT, rename_x, y + (row_h - key_line_) / 2, rename_w_);
-      lv_obj_set_style_text_align(r.rename_label, LV_TEXT_ALIGN_CENTER, 0);
-      tui::set_text(r.rename_label, plugin_->text("rename"));
-      buttons_.push_back({rename_x - gap_ / 2, y, rename_w_ + gap_, row_h, EDIT, RENAME_KEY, i, r.rename, r.rename_label});
-      // Remove, after a first tap on the red disc: a red pill where Rename and Move are.
-      r.confirm = add_block(EDIT, rename_x, y + (row_h - key_h) / 2, move_x + move_w_ - rename_x, key_h, DANGER, true);
+      r.rename = add_block(EDIT, move_x, y, 1, 1, PLAIN, false);  // kept for the layout code; never shown
+      r.rename_label = add_line(EDIT, Font::BODY, theme::INK, move_x, y, 1);
+      buttons_.push_back({key_h + gap_ * 2, y, move_x - gap_ - key_h - gap_ * 2, row_h, EDIT, RENAME_KEY, i, r.block,
+                          nullptr});
+      r.confirm = add_block(EDIT, move_x, y + (row_h - key_h) / 2, move_w_, key_h, DANGER, true);
       round(r.confirm);
-      r.confirm_label = add_line(EDIT, Font::TITLE, theme::ON_ACCENT, rename_x, y + (row_h - title_h_) / 2,
-                                 move_x + move_w_ - rename_x);
+      r.confirm_label = add_line(EDIT, Font::TITLE, theme::ON_ACCENT, move_x, y + (row_h - title_h_) / 2, move_w_);
       lv_obj_set_style_text_align(r.confirm_label, LV_TEXT_ALIGN_CENTER, 0);
       tui::set_text(r.confirm_label, plugin_->text("remove"));
-      buttons_.push_back({rename_x - gap_ / 2, y, width_ - rename_x + gap_ / 2, row_h, EDIT, CONFIRM, i, r.confirm,
+      buttons_.push_back({move_x - gap_ / 2, y, width_ - move_x + gap_ / 2, row_h, EDIT, CONFIRM, i, r.confirm,
                           r.confirm_label});
       r.move = add_block(EDIT, move_x, y + (row_h - key_h) / 2, move_w_, key_h, TRACK, true);
       r.move_part = static_cast<int>(parts_.size()) - 1;
       round(r.move);
       r.move_label = add_line(EDIT, Font::BODY_LARGE, theme::INK, move_x, y + (row_h - key_line_) / 2, move_w_);
       lv_obj_set_style_text_align(r.move_label, LV_TEXT_ALIGN_CENTER, 0);
-      buttons_.push_back({move_x - gap_ / 2, y, move_w_ + pad_ + gap_, row_h, EDIT, MOVE_KEY, i, r.move, r.move_label});
+      buttons_.push_back({move_x - gap_ / 2, y, width_ - move_x + gap_ / 2, row_h, EDIT, MOVE_KEY, i, r.move,
+                          r.move_label});
       buttons_.push_back({0, y, width_, row_h, LIST | ADD, OPEN_ROW, i, r.block, nullptr});
     }
     list_hint_ = add_text(ROWS, theme::INK_SOFT, pad_, top_ + pad_, width_ - pad_ * 2, body_h_ * 4);
@@ -1468,7 +1467,7 @@ class ChatView {
         title = page_ ? std::string(plugin_->text("title")) : std::string();
         break;
       case EDIT:
-        title = picked_ >= 0 ? std::string(plugin_->text("move_hint")) : std::string();
+        title = plugin_->text(picked_ >= 0 ? "move_hint" : "rename_hint");
         break;
       case ADD:
         title = plugin_->text("add_title");
@@ -1496,7 +1495,7 @@ class ChatView {
     show_part(online_, (view_ & CHATS) && online);
     lv_obj_set_pos(title_, x, (bar_h_ - tui::line_height(page_ && view_ == LIST ? Font::TITLE : Font::BODY_LARGE)) / 2);
     tui::set_text(title_, title);
-    const theme::Role role = (view_ == EDIT && picked_ >= 0) ? theme::ACCENT : theme::INK;
+    const theme::Role role = view_ != EDIT ? theme::INK : picked_ >= 0 ? theme::ACCENT : theme::MUTED;
     if (role != title_role_) {
       title_role_ = role;
       tui::set_color(title_, role);
@@ -1564,7 +1563,7 @@ class ChatView {
       const int text_x = text_x_plain - pad_ + lead;
       int right = width_ - pad_;
       if (edit)
-        right = width_ - pad_ - move_w_ - gap_ - rename_w_ - gap_;
+        right = width_ - pad_ - move_w_ - gap_;
       else if (view_ == LIST)
         right = width_ - pad_ - time_w_ - gap_;
       const int title_y = compact_ ? row.y + (row.h - title_h_) / 2 : row.y + (row.h - title_h_ - body_h_) / 2;
@@ -1619,8 +1618,8 @@ class ChatView {
         tui::set_text(row.remove_label, "-");
       show_part(row.confirm, confirm);
       show_part(row.confirm_label, confirm);
-      show_part(row.rename, edit && !confirm);
-      show_part(row.rename_label, edit && !confirm);
+      show_part(row.rename, false);
+      show_part(row.rename_label, false);
       show_part(row.move, edit && !confirm);
       show_part(row.move_label, edit && !confirm);
       if (edit) {

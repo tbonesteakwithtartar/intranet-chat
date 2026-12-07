@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 - 2026-12-07
+- **Fix** (package): a change to the list (add, rename, move, remove, a screen's hello) started from an empty list, so
+  adding a third contact left only All screens and that one. A trigger's actions have no `this`; the package now reads
+  the sensor itself. Update the package (README, "Set up", step 3).
+- Edit chats: tap a name to rename it; one key at the right, Move (Remove after a tap on the red disc), so the name
+  has the width of the row.
+
 ## 0.2.1 - 2026-12-07
 - Edit chats: the name has room again. The red disc takes only its own width; Remove shows at the right, in place of
   Rename and Move, after a tap on the disc.
