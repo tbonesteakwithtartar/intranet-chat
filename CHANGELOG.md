@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-07
+- Edit chats: the name has room again. The red disc takes only its own width; Remove shows at the right, in place of
+  Rename and Move, after a tap on the disc.
+- Chime & alerts fits the card: no second title over it, and its rows get lower where the card is lower.
+- Edit chats has no second title either; it says only how to move.
+
 ## 0.2.0 - 2026-12-07
 - **Start a chat from your phone**: the package makes To, Message and Send for a card in the Home Assistant app
   (README, "Start a chat from your phone"). It goes out as the phone of whoever pressed Send.

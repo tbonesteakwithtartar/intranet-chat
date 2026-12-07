@@ -583,7 +583,7 @@ class ChatView {
     const Button *b = hit(tessera::tap_point());
     if (b == nullptr)
       return;
-    if (b->action != REMOVE)
+    if (b->action != REMOVE && b->action != CONFIRM)
       confirm_row_ = -1;
     switch (b->action) {
       case OPEN_ROW:
@@ -618,20 +618,18 @@ class ChatView {
       case ADD_KEY:
         show(ADD);
         return;
-      case REMOVE: {
+      case REMOVE:  // the red disc: Remove shows at the right (a second tap on the disc takes it away again)
+        confirm_row_ = confirm_row_ == b->index ? -1 : b->index;
+        break;
+      case CONFIRM: {
         const int at = shown_[b->index];
+        confirm_row_ = -1;
         if (at < 0)
           break;
-        if (confirm_row_ == b->index) {
-          char key[KEY];
-          snprintf(key, sizeof key, "%s", store_->contacts[at].key);
-          confirm_row_ = -1;
-          if (picked_ >= 0)
-            picked_ = -1;
-          plugin_->change_contacts("remove", key, "", 0);
-        } else {
-          confirm_row_ = b->index;
-        }
+        char key[KEY];
+        snprintf(key, sizeof key, "%s", store_->contacts[at].key);
+        picked_ = -1;
+        plugin_->change_contacts("remove", key, "", 0);
         break;
       }
       case RENAME_KEY: {
@@ -783,7 +781,7 @@ class ChatView {
   static constexpr size_t NAME_LENGTH = 24;
 
   enum Action : uint8_t {
-    OPEN_ROW, EDIT_KEY, BELL, DONE, ADD_KEY, REMOVE, RENAME_KEY, MOVE_KEY, UP, DOWN, QUICK_REPLY, TYPE, KEY_CHAR,
+    OPEN_ROW, EDIT_KEY, BELL, DONE, ADD_KEY, REMOVE, CONFIRM, RENAME_KEY, MOVE_KEY, UP, DOWN, QUICK_REPLY, TYPE, KEY_CHAR,
     SPACE, BACKSPACE, MODE, SHIFT, SEND, SOUND_PICK, PLAY, VOLUME_DOWN, VOLUME_UP, FOR_PICK, QUIET_TOGGLE, POPUP_TOGGLE
   };
 
@@ -824,7 +822,7 @@ class ChatView {
   };
   struct Row {
     lv_obj_t *block, *avatar, *letters, *dot, *title, *sub, *time, *badge, *count, *line;
-    lv_obj_t *remove, *remove_label, *rename, *rename_label, *move, *move_label;
+    lv_obj_t *remove, *remove_label, *rename, *rename_label, *move, *move_label, *confirm, *confirm_label;
     int avatar_part, block_part, remove_part, move_part, y, h;
   };
   struct Bubble {
@@ -993,7 +991,7 @@ class ChatView {
     add_button(LIST, BELL, 0, width_ - bell_w, 0, bell_w, bar_h_, tui::icon(ICON_BELL), PLAIN, theme::ACCENT,
                Font::ICON_SMALL);
     // Done, a filled pill, in Edit, Add and Chime & alerts.
-    add_button(EDIT | ADD | SETTINGS, DONE, 0, width_ - done_w, 0, done_w, bar_h_, plugin_->text("done"), BLUE,
+    add_button(EDIT | ADD, DONE, 0, width_ - done_w, 0, done_w, bar_h_, plugin_->text("done"), BLUE,
                theme::ON_ACCENT, Font::TITLE, true);
   }
 
@@ -1032,7 +1030,7 @@ class ChatView {
       round(r.remove);
       r.remove_label = add_line(EDIT, Font::BODY_LARGE, theme::ON_ACCENT, gap_, y + (row_h - key_line_) / 2, key_h);
       lv_obj_set_style_text_align(r.remove_label, LV_TEXT_ALIGN_CENTER, 0);
-      buttons_.push_back({0, y, remove_w + gap_ * 2, row_h, EDIT, REMOVE, i, r.remove, r.remove_label});
+      buttons_.push_back({0, y, key_h + gap_ * 2, row_h, EDIT, REMOVE, i, r.remove, r.remove_label});
       r.avatar = add_block(ROWS, pad_, y + (row_h - av) / 2, av, av, AVATAR, false, theme::MARK_BLUE);
       r.avatar_part = static_cast<int>(parts_.size()) - 1;
       round(r.avatar);
@@ -1060,6 +1058,15 @@ class ChatView {
       lv_obj_set_style_text_align(r.rename_label, LV_TEXT_ALIGN_CENTER, 0);
       tui::set_text(r.rename_label, plugin_->text("rename"));
       buttons_.push_back({rename_x - gap_ / 2, y, rename_w_ + gap_, row_h, EDIT, RENAME_KEY, i, r.rename, r.rename_label});
+      // Remove, after a first tap on the red disc: a red pill where Rename and Move are.
+      r.confirm = add_block(EDIT, rename_x, y + (row_h - key_h) / 2, move_x + move_w_ - rename_x, key_h, DANGER, true);
+      round(r.confirm);
+      r.confirm_label = add_line(EDIT, Font::TITLE, theme::ON_ACCENT, rename_x, y + (row_h - title_h_) / 2,
+                                 move_x + move_w_ - rename_x);
+      lv_obj_set_style_text_align(r.confirm_label, LV_TEXT_ALIGN_CENTER, 0);
+      tui::set_text(r.confirm_label, plugin_->text("remove"));
+      buttons_.push_back({rename_x - gap_ / 2, y, width_ - rename_x + gap_ / 2, row_h, EDIT, CONFIRM, i, r.confirm,
+                          r.confirm_label});
       r.move = add_block(EDIT, move_x, y + (row_h - key_h) / 2, move_w_, key_h, TRACK, true);
       r.move_part = static_cast<int>(parts_.size()) - 1;
       round(r.move);
@@ -1238,11 +1245,22 @@ class ChatView {
   void build_settings() {
     static const char *const SOUNDS[3] = {"sound_dingdong", "sound_soft", "sound_knock"};
     static const char *const FOR[3] = {"for_all", "for_direct", "for_off"};
-    const int seg_h = std::max(tui::mm(8), key_line_ + gap_ * 2);
-    const int label_h = body_h_ + gap_;
-    const int toggle_h = std::max(tui::mm(10), key_line_ + body_h_ + gap_ * 2);
-    int y = top_;
     sound_rows_ = plugin_->has_sound();
+    int seg_h = std::max(tui::mm(8), key_line_ + gap_ * 2);
+    const int label_h = body_h_ + gap_;
+    int toggle_h = std::max(tui::mm(10), key_line_ + body_h_ + gap_ * 2);
+    int y = gap_;
+    // What it takes, and what to give up when the card is lower: first the keys' room, then the toggles' room.
+    auto need = [&]() {
+      return sound_rows_ ? label_h * 3 + seg_h * 3 + gap_ * 7 + toggle_h * 2 : body_h_ * 3 + gap_ * 2 + toggle_h;
+    };
+    const int room = height_ - y;
+    if (need() > room) {
+      const int floor = key_line_ + gap_;
+      seg_h = std::max(floor, seg_h - (need() - room + 2) / 3);
+    }
+    if (need() > room)
+      toggle_h = std::max(key_line_ + body_h_, toggle_h - (need() - room + 1) / 2);
     if (sound_rows_) {
       lv_obj_t *l = add_line(SETTINGS, Font::BODY, theme::MUTED, pad_ * 2, y, width_ - pad_ * 4);
       tui::set_text(l, plugin_->text("chime_sound"));
@@ -1450,13 +1468,13 @@ class ChatView {
         title = page_ ? std::string(plugin_->text("title")) : std::string();
         break;
       case EDIT:
-        title = plugin_->text(picked_ >= 0 ? "move_hint" : "edit_title");
+        title = picked_ >= 0 ? std::string(plugin_->text("move_hint")) : std::string();
         break;
       case ADD:
         title = plugin_->text("add_title");
         break;
       case SETTINGS:
-        title = plugin_->text("settings_title");
+        title = "";  // the card's own bar says it
         break;
       case RENAME:
         title = plugin_->text("rename");
@@ -1507,7 +1525,7 @@ class ChatView {
       const bool edit = shown && view_ == EDIT;
       if (!shown) {
         for (lv_obj_t *o : {row.dot, row.time, row.badge, row.count, row.remove, row.remove_label, row.rename,
-                            row.rename_label, row.move, row.move_label})
+                            row.rename_label, row.move, row.move_label, row.confirm, row.confirm_label})
           show_part(o, false);
         continue;
       }
@@ -1542,7 +1560,7 @@ class ChatView {
       }
       // Where the words go: after the avatar, or in Edit after the red disc too; they stop short of what is at the right.
       const bool removable = edit && kind != 'a';
-      const int lead = edit ? remove_w_ + gap_ : 0;
+      const int lead = edit ? row_key_h_ + gap_ : 0;
       const int text_x = text_x_plain - pad_ + lead;
       int right = width_ - pad_;
       if (edit)
@@ -1594,19 +1612,17 @@ class ChatView {
         tui::set_text(row.count, unread > 99 ? std::string("99") : std::to_string(unread));
       }
       // Edit: the red disc (Remove on a second tap), Rename, Move or Here.
+      const bool confirm = removable && confirm_row_ == r;
       show_part(row.remove, removable);
       show_part(row.remove_label, removable);
-      if (removable) {
-        const bool confirm = confirm_row_ == r;
-        const int w = confirm ? remove_w_ : row_key_h_;
-        lv_obj_set_width(row.remove, w);
-        lv_obj_set_width(row.remove_label, w);
-        tui::set_text(row.remove_label, confirm ? std::string(plugin_->text("remove")) : std::string("-"));
-      }
-      show_part(row.rename, edit);
-      show_part(row.rename_label, edit);
-      show_part(row.move, edit);
-      show_part(row.move_label, edit);
+      if (removable)
+        tui::set_text(row.remove_label, "-");
+      show_part(row.confirm, confirm);
+      show_part(row.confirm_label, confirm);
+      show_part(row.rename, edit && !confirm);
+      show_part(row.rename_label, edit && !confirm);
+      show_part(row.move, edit && !confirm);
+      show_part(row.move_label, edit && !confirm);
       if (edit) {
         tui::set_text(row.move_label, plugin_->text(picked_ < 0 ? "move" : picked ? "cancel" : "here"));
         repaint(row.move_part, picked_ >= 0 && !picked ? BLUE : TRACK);
