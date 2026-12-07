@@ -74,7 +74,8 @@
     "setting_sound": "Messenger chime",
     "setting_volume": "Messenger chime volume",
     "setting_chime_for": "Messenger chime for",
-    "setting_quiet": "Messenger quiet hours"
+    "setting_quiet": "Messenger quiet hours",
+    "none_short": "Choose the two sensors in the editor"
   },
   "app": {
     "name": "Intranet chat",

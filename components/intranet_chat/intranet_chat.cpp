@@ -1402,8 +1402,8 @@ class ChatView {
     snprintf(key, sizeof key, "%s", c->key);
     Message *m = add_pending(*store_, key, text);
     sent_ = send_text(*store_, key, text);
-    if (m != nullptr && !sent_)
-      m->delivery = FAILED;
+    if (m != nullptr)
+      m->delivery = sent_ ? SENT : FAILED;  // Home Assistant took it; its number comes back a moment later
     feedback_ticks_ = sent_ ? 0 : 4;
     laid_ = -1;
     return sent_;
@@ -1463,9 +1463,9 @@ class ChatView {
         if (c != nullptr) {
           const Contact *who = contact_of(*store_, c->key);
           online = who != nullptr && who->kind == 's' && who->online;
-          title = name_of(plugin_, *store_, c->key) + " · " + about(plugin_, *store_, c->key);
-          if (!tui::covers("·", Font::BODY_LARGE))
-            title = name_of(plugin_, *store_, c->key) + ", " + about(plugin_, *store_, c->key);
+          const std::string sep = tui::covers("·", Font::BODY_LARGE) ? " · " : ", ";
+          title = direct_ ? about(plugin_, *store_, c->key)
+                          : name_of(plugin_, *store_, c->key) + sep + about(plugin_, *store_, c->key);
         }
         if (online)
           x = gap_ * 4;
@@ -1612,12 +1612,13 @@ class ChatView {
     }
     // A word where there is nothing to show.
     std::string hint;
-    if (view_ == LIST) {
+    const bool unset = !store_->saw_contacts || !store_->saw_messages;
+    if (view_ == LIST && n == 0) {
       if (store_->too_large)
         hint = plugin_->text("too_large");
-      else if (!store_->saw_contacts || !store_->saw_messages)
+      else if (unset)
         hint = plugin_->text("none");
-      else if (n == 0)
+      else
         hint = plugin_->text("no_contacts");
     } else if (view_ == ADD && n == 0) {
       hint = plugin_->text("nothing_to_add");
@@ -1651,6 +1652,10 @@ class ChatView {
       dot = true;
     } else if (view_ == ADD && n > 0) {
       footer = plugin_->text("tap_to_add");
+    }
+    if (view_ == LIST && unset && n > 0) {  // the list shows what came from the history; say what is missing
+      footer = plugin_->text("none_short");
+      dot = false;
     }
     if (pages > 1 && view_ != EDIT)
       footer = std::to_string(page() + 1) + " / " + std::to_string(pages) + (footer.empty() ? "" : "  ") + footer;
@@ -1732,8 +1737,9 @@ class ChatView {
       const std::string stamp = pause ? stamp_of(m.at) : std::string();
 
       int text_w = 0, lines = 1;
-      measure(m.text, inner - 4, text_w, lines);
-      text_w = std::min(inner, text_w + 4);
+      const int slack = body_h_;  // the font's own measure runs a little short of what the label draws
+      measure(m.text, inner - slack, text_w, lines);
+      text_w = std::min(inner, text_w + slack);
       const int w = text_w + pad_ * 4;
       int h = pad_ * 2 + lines * body_h_;
       const int above = (name ? body_h_ : 0) + (stamp.empty() ? 0 : body_h_ + gap_);

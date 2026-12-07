@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.1.0)
+# Intranet chat for Tessera (version 0.1.1)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
