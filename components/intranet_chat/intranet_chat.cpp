@@ -412,9 +412,9 @@ static bool send_text(const Store &s, const char *key, const char *text) {
 }
 
 // How wide and how many lines a text takes in Font::BODY when it wraps at `limit` pixels, as a label wraps it.
-static void measure(const char *text, int limit, int &width, int &lines) {
+static void measure(const char *text, int limit, int &width, int &lines, Font font = Font::BODY) {
   const std::string s = text;
-  const int space = tui::text_width(" ", Font::BODY);
+  const int space = tui::text_width(" ", font);
   width = 0;
   lines = 1;
   int cur = 0;
@@ -424,7 +424,7 @@ static void measure(const char *text, int limit, int &width, int &lines) {
     if (j == std::string::npos)
       j = s.size();
     if (j > i) {
-      int ww = tui::text_width(s.substr(i, j - i), Font::BODY);
+      int ww = tui::text_width(s.substr(i, j - i), font);
       if (cur > 0 && cur + space + ww <= limit) {
         cur += space + ww;
       } else {
@@ -2156,17 +2156,27 @@ class MessagePopup : public tessera::Popup {
     lv_obj_set_width(now_, now_w);
     tui::set_text(now_, plugin_->text("now"));
 
-    // The message: its first lines, as many as the glass leaves room for.
+    // The message in a grey bubble, as in the chat, a size larger: its first lines, as many as the glass leaves room for.
     int y = c.key + gap * 2;
+    const int big_h = tui::line_height(Font::BODY_LARGE);
+    const int pad_x = gap * 3, pad_y = gap * 2;
+    const int slack = big_h;  // the font's own measure runs a little short of what the label draws
+    const int inner = c.width - pad_x * 2;
     int lines = 1, w = 0;
-    measure(body_text_, c.width - 4, w, lines);
-    const int room = c.height - y - key_h - body_h - gap * 5;
-    lines = std::max(1, std::min({lines, 4, room / std::max(1, body_h)}));
-    body_ = tui::text(c.parent, Font::BODY, theme::INK);
-    lv_obj_set_pos(body_, 0, y);
-    lv_obj_set_size(body_, c.width, lines * body_h);
+    measure(body_text_, inner - slack, w, lines, Font::BODY_LARGE);
+    w = std::min(inner, w + slack);
+    const int room = c.height - y - key_h - pad_y * 2 - gap * 4;
+    lines = std::max(1, std::min({lines, 4, room / std::max(1, big_h)}));
+    const int bubble_h = lines * big_h + pad_y * 2;
+    bubble_ = tui::block(c.parent, theme::INK);
+    lv_obj_set_pos(bubble_, 0, y);
+    lv_obj_set_size(bubble_, w + pad_x * 2, bubble_h);
+    lv_obj_set_style_radius(bubble_, std::min(bubble_h / 2, std::max(gap * 3, big_h * 2 / 3)), 0);
+    body_ = tui::text(c.parent, Font::BODY_LARGE, theme::INK);
+    lv_obj_set_pos(body_, pad_x, y + pad_y);
+    lv_obj_set_size(body_, w, lines * big_h);
     tui::set_text(body_, body_text_);
-    y += lines * body_h + gap * 2;
+    y += bubble_h + gap * 2;
 
     // The chime that played, as a small line in amber.
     chime_ = tui::label(c.parent, Font::BODY, theme::MUTED);
@@ -2219,7 +2229,15 @@ class MessagePopup : public tessera::Popup {
   // The popup drawn whole, also on a screen that showed it only in part: the first second, four times, LVGL draws the
   // popup and the dim around it again, as an ordinary change under it does. On a Guition 4848S040 a popup over a quiet
   // page stays a pale, see-through card without its words until something under it changes (as in the mesh chat).
-  void on_interval(uint32_t) override {
+  void on_interval(uint32_t now_ms) override {
+    // It goes by itself after the time set (Settings, "Popup stays"); 0 keeps it until it is dismissed.
+    if (opened_ms_ == 0)
+      opened_ms_ = now_ms | 1;
+    const int seconds = plugin_->popup_seconds();
+    if (seconds > 0 && now_ms - opened_ms_ >= static_cast<uint32_t>(seconds) * 1000u) {
+      tessera::close_popup(plugin_);
+      return;
+    }
     if (redraws_ <= 0 || room_ == nullptr)
       return;
     redraws_--;
@@ -2253,6 +2271,7 @@ class MessagePopup : public tessera::Popup {
     tui::set_color(title_, theme::INK);
     tui::set_color(now_, theme::MUTED);
     tui::set_color(body_, theme::INK);
+    tint(bubble_, theme::INK, shade::BUBBLE);
     tint(dismiss_, theme::INK, shade::TRACK);
     tui::set_color(dismiss_label_, theme::INK);
     tint(reply_, theme::ACCENT, LV_OPA_COVER);
@@ -2265,8 +2284,9 @@ class MessagePopup : public tessera::Popup {
   char title_text_[NAME + 8]{};
   char body_text_[240]{};
   int keys_y_{0}, key_h_{0}, kw_{0}, reply_x_{0}, dismiss_x_{0}, redraws_{0};
+  uint32_t opened_ms_{0};
   lv_obj_t *room_{nullptr};
-  lv_obj_t *avatar_{nullptr}, *letters_{nullptr}, *title_{nullptr}, *now_{nullptr}, *body_{nullptr}, *chime_{nullptr};
+  lv_obj_t *avatar_{nullptr}, *letters_{nullptr}, *title_{nullptr}, *now_{nullptr}, *body_{nullptr}, *bubble_{nullptr}, *chime_{nullptr};
   lv_obj_t *dismiss_{nullptr}, *reply_{nullptr}, *dismiss_label_{nullptr}, *reply_label_{nullptr};
 };
 
@@ -2463,6 +2483,18 @@ void IntranetChat::set_chime_for_choice(int index) {
 #endif
 }
 
+int IntranetChat::popup_seconds() const {
+  if (popup_time_ != nullptr && !std::isnan(popup_time_->state))
+    return std::max(0, std::min(300, static_cast<int>(lroundf(popup_time_->state))));
+  return 30;
+}
+
+void IntranetChat::set_popup_seconds(int value) {
+  value = std::max(0, std::min(300, value));
+  if (popup_time_ != nullptr)
+    popup_time_->make_call().set_value(static_cast<float>(value)).perform();
+}
+
 int IntranetChat::volume() const {
 #ifdef INTRANET_CHAT_SOUND
   if (volume_ != nullptr && !std::isnan(volume_->state))
@@ -2636,6 +2668,9 @@ void IntranetChat::on_interval(uint32_t now_ms) {
 bool IntranetChat::settings(tessera::SettingsPage &page) {
   if (popup_on_ != nullptr)
     page.toggle(text("setting_popup"), [this] { return popup_wanted(); }, [this](bool on) { set_popup(on); });
+  if (popup_time_ != nullptr)
+    page.number(text("setting_popup_time"), 0, 300, 5, "s", [this] { return popup_seconds(); },
+                [this](int value) { set_popup_seconds(value); });
 #ifdef INTRANET_CHAT_SOUND
   if (sound_ != nullptr)
     page.choice(text("setting_sound"),
@@ -2654,7 +2689,7 @@ bool IntranetChat::settings(tessera::SettingsPage &page) {
     page.toggle(text("setting_quiet"), [this] { return quiet(); }, [this](bool on) { set_quiet(on); });
   return true;
 #else
-  return popup_on_ != nullptr;
+  return popup_on_ != nullptr || popup_time_ != nullptr;
 #endif
 }
 

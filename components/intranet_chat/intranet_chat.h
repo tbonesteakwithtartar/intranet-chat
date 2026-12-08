@@ -3,8 +3,8 @@
 #include "esphome/core/hal.h"
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/smart_display/plugin_api.h"
-#ifdef INTRANET_CHAT_SOUND
 #include "esphome/components/number/number.h"
+#ifdef INTRANET_CHAT_SOUND
 #include "esphome/components/select/select.h"
 #include "esphome/components/speaker/speaker.h"
 #include "esphome/components/smart_display/plugin_sound.h"
@@ -100,6 +100,7 @@ class IntranetChat : public Component, public tessera::Plugin {
   void on_interval(uint32_t now_ms) override;
 
   void set_popup_on(switch_::Switch *s) { popup_on_ = s; }
+  void set_popup_time(number::Number *n) { popup_time_ = n; }
 #ifdef INTRANET_CHAT_SOUND
   void set_speaker(speaker::Speaker *s) { sounds_.set_speaker(s); }
   void set_chime(int index, tessera::Sound s) {
@@ -136,6 +137,9 @@ class IntranetChat : public Component, public tessera::Plugin {
   int quiet_until() const;
   bool popup_wanted() const { return popup_on_ == nullptr || popup_on_->state; }
   void set_popup(bool on);
+  // How long the popup stays by itself, in seconds; 0 until it is dismissed.
+  int popup_seconds() const;
+  void set_popup_seconds(int value);
   // Play a chime now: the one chosen, or (index) another, at the volume chosen.
   void play_chime(int index = -1);
 
@@ -148,6 +152,7 @@ class IntranetChat : public Component, public tessera::Plugin {
   static constexpr int PENDING = 4;
   Store *store_{nullptr};
   switch_::Switch *popup_on_{nullptr};
+  number::Number *popup_time_{nullptr};
   Pending pending_[PENDING]{};
   uint32_t next_pending_{0};
   bool ready_{false};

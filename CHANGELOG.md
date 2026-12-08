@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-08
+- **The popup's message in a bubble**, grey and rounded as in the chat, in the larger font (21 for 16 on the standard
+  look).
+- **The popup goes by itself**: the new setting Messenger popup time (seconds, 30 at first; 0 keeps it until it is
+  dismissed), on the screen's settings page (Settings, Plugins, Intranet chat) and in Home Assistant. Rebuild the screen.
+
 ## 0.3.2 - 2026-12-08
 - Messages card: with the keyboard open the chat fits what is left of the screen, from its bar (with the way back) to
   the line to type in, so nothing needs scrolling. Card only; the package is unchanged.

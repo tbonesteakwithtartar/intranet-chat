@@ -14,6 +14,7 @@ from esphome.const import CONF_ID
 DEPENDENCIES = ["smart_display"]
 
 CONF_POPUP_ON = "popup_on"
+CONF_POPUP_TIME = "popup_time"
 CONF_SPEAKER = "speaker"
 CONF_SOUND = "sound"
 CONF_CHIME_FOR = "chime_for"
@@ -48,6 +49,7 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(IntranetChat),
             cv.Optional(CONF_POPUP_ON): cv.use_id(switch.Switch),
+            cv.Optional(CONF_POPUP_TIME): cv.use_id(number.Number),
             cv.Optional(CONF_SPEAKER): _speaker_id,
             cv.Optional(CONF_SOUND): cv.use_id(select.Select),
             cv.Optional(CONF_CHIME_FOR): cv.use_id(select.Select),
@@ -67,6 +69,8 @@ async def to_code(config):
     await smart_display.register_plugin(var, __file__)
     if CONF_POPUP_ON in config:
         cg.add(var.set_popup_on(await cg.get_variable(config[CONF_POPUP_ON])))
+    if CONF_POPUP_TIME in config:
+        cg.add(var.set_popup_time(await cg.get_variable(config[CONF_POPUP_TIME])))
     if CONF_SPEAKER in config:
         cg.add_define("INTRANET_CHAT_SOUND")
         cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER])))

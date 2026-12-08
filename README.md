@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.3.2)
+# Intranet chat for Tessera (version 0.4.0)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -163,6 +163,7 @@ and in the editor (the plugin's details on the screen's Plugins tab, "On this sc
 | Setting | What |
 |---|---|
 | Messenger popup | A new message lights the screen with who sent it and what, and Reply. |
+| Messenger popup time | Seconds the popup stays before it goes by itself (0 to 300, 30 at first); 0 keeps it until you dismiss it. On the screen's settings page and in Home Assistant, not under the bell. |
 | Messenger chime sound | Ding-dong, Soft or Knock. |
 | Messenger chime volume | 0 to 100 %, in steps of 10. |
 | Messenger chime for | All messages, Direct only (not those to all screens), or Off. |
