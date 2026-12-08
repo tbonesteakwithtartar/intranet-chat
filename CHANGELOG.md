@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 - 2026-12-08
+- Messages card: with the keyboard open the chat fits what is left of the screen, from its bar (with the way back) to
+  the line to type in, so nothing needs scrolling. Card only; the package is unchanged.
+
 ## 0.3.1 - 2026-12-08
 - Package: **a message to All screens goes to every phone too** (not back to the one that sent it), titled "<who> to
   all screens"; Reply on it answers all screens.

@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.3.1)
+# Intranet chat for Tessera (version 0.3.2)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -126,7 +126,7 @@ in that phone's chat and the answer comes back there. A login without a phone se
    ```
 
 2. Settings, Dashboards, the three dots at the top right, **Resources** (switch on Advanced mode in your profile if
-   it is not there), **Add resource**: URL `/local/intranet-chat-card.js?v=0.3.1`, type **JavaScript module**. Reload
+   it is not there), **Add resource**: URL `/local/intranet-chat-card.js?v=0.3.2`, type **JavaScript module**. Reload
    the app (pull down, or close and open it).
 3. Settings, Dashboards, **Add dashboard**, New dashboard from scratch, name it **Messages**, icon `mdi:message`. Open
    it, Edit, the pencil of the view: view type **Panel (single card)**. Add card, Manual:
@@ -140,7 +140,7 @@ in that phone's chat and the answer comes back there. A login without a phone se
 4. To open it as an app: Android, on the Messages dashboard the three dots of the app, **Add to home screen**. iPhone:
    the app has no such option; Messages is in the side menu.
 
-After an update of the card, change `?v=0.3.1` in the resource to the new version, so the app does not keep the old one.
+After an update of the card, change `?v=0.3.2` in the resource to the new version, so the app does not keep the old one.
 
 ### Messages from automations
 

@@ -14,7 +14,7 @@
  * https://github.com/tbonesteakwithtartar/intranet-chat
  */
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 const CONTACTS = "sensor.intranet_chat_contacts";
 const LOG = "sensor.intranet_chat_log";
 const MAX_TEXT = 200;
@@ -65,6 +65,38 @@ class IntranetChatCard extends HTMLElement {
     }
   }
 
+  // With the keyboard open, a phone's browser only makes the visible part smaller and slides the page up to the line
+  // you type in, so the top of the card (and the way back to the chats) slid out of view. Then the card is made as high
+  // as what is still visible, and shown from its top: bar, messages and the line to type in, all on one screen.
+  connectedCallback() {
+    this._onViewport = () => this._fitKeyboard();
+    window.visualViewport?.addEventListener("resize", this._onViewport);
+  }
+
+  disconnectedCallback() {
+    window.visualViewport?.removeEventListener("resize", this._onViewport);
+  }
+
+  _fitKeyboard() {
+    const vv = window.visualViewport;
+    const card = this.shadowRoot.querySelector("ha-card");
+    if (!vv || !card) return;
+    const open = this._open && vv.height < window.innerHeight - 120 && this.shadowRoot.activeElement === this._el.input;
+    if (!open) {
+      if (this._fitted) {
+        this._fitted = false;
+        card.style.height = card.style.maxHeight = "";
+      }
+      return;
+    }
+    this._fitted = true;
+    card.style.height = card.style.maxHeight = Math.floor(vv.height - 4) + "px";
+    requestAnimationFrame(() => {
+      card.scrollIntoView({ block: "start" });
+      this._el.body.scrollTop = this._el.body.scrollHeight;
+    });
+  }
+
   static getStubConfig() {
     return { title: "Messages" };
   }
@@ -95,8 +127,8 @@ class IntranetChatCard extends HTMLElement {
     const hass = this._hass;
     const uid = hass?.user?.id;
     const keys = new Set([...this._entries(), ...this._known()].map((c) => c.key));
-    for (const st of Object.values(hass?.states || {})) {
-      if (!st.entity_id.startsWith("person.") || st.attributes.user_id !== uid) continue;
+    for (const [id, st] of Object.entries(hass?.states || {})) {
+      if (!id.startsWith("person.") || st?.attributes?.user_id !== uid) continue;
       for (const tracker of st.attributes.device_trackers || []) {
         const key = "p:" + tracker.split(".")[1];
         if (keys.has(key)) return key;
@@ -259,6 +291,11 @@ class IntranetChatCard extends HTMLElement {
       el.style.height = Math.min(120, el.scrollHeight) + "px";
       this._el.send.disabled = el.value.trim() === "";
     });
+    this._el.input.addEventListener("focus", () => {
+      setTimeout(() => this._fitKeyboard(), 300);
+      setTimeout(() => this._fitKeyboard(), 700);
+    });
+    this._el.input.addEventListener("blur", () => setTimeout(() => this._fitKeyboard(), 100));
     this._el.input.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" && !ev.shiftKey) {
         ev.preventDefault();
