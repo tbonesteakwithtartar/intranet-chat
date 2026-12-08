@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.2.3)
+# Intranet chat for Tessera (version 0.3.0)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -110,45 +110,37 @@ Tessera gives this board no speaker, so a chime needs the **NS4168 speaker** plu
 A phone with the Home Assistant app is offered under Edit, **Add screen or phone**. A message to it arrives as a
 notification titled with the screen's name; long-press (Android) or pull down (iPhone) and type in **Reply**.
 
-### Start a chat from your phone
+### Messages on your phone, as an app
 
-The package makes three entities for a card in the Home Assistant app: **Intranet chat to** (the screens and All
-screens), **Message** and **Intranet chat send**. Send goes out as the phone of whoever pressed it (their person's
-device tracker of the app), so the screen shows it in that phone's chat and its answer comes back to that phone. A login
-without a phone sends under its name.
+`card/intranet-chat-card.js` is a card that looks and works like the screens: the chats with the last message, its
+time and an unread count, and a chat with your bubbles blue on the right, theirs grey on the left, and a line to type
+in. It sends as the phone of whoever is logged in (their person's device tracker of the app), so the screen shows it
+in that phone's chat and the answer comes back there. A login without a phone sends under its name.
 
-Add it to a dashboard: Edit dashboard, Add card, Manual, and paste:
+1. In the Terminal & SSH add-on:
 
-```yaml
-type: vertical-stack
-title: Messages
-cards:
-  - type: entities
-    show_header_toggle: false
-    entities:
-      - entity: select.intranet_chat_to
-        name: To
-      - entity: input_text.intranet_chat_text
-        name: Message
-      - entity: button.intranet_chat_send
-        name: Send
-  - type: markdown
-    content: >-
-      {%- set to = states('input_text.intranet_chat_to_key') or 'all' -%}
-      {%- set ns = namespace(m=[]) -%}
-      {%- for e in state_attr('sensor.intranet_chat_log', 'log') or [] -%}
-        {%- if (to == 'all' and e.to == 'all') or (to != 'all' and (e.f == to or e.to == to)) -%}
-          {%- set ns.m = ns.m + [e] -%}
-        {%- endif -%}
-      {%- endfor -%}
-      {%- for e in ns.m[-10:] %}
-      **{{ e.s }}** {{ as_datetime(e.t).strftime('%H:%M') if e.t else '' }}: {{ e.m }}
-      {%- else %}
-      No messages yet.
-      {%- endfor %}
-```
+   ```sh
+   mkdir -p /homeassistant/www
+   wget -O /homeassistant/www/intranet-chat-card.js \
+     https://raw.githubusercontent.com/tbonesteakwithtartar/intranet-chat/main/card/intranet-chat-card.js
+   ```
 
-Type the message, press Enter (or tap outside the field) so it is kept, then Send.
+2. Settings, Dashboards, the three dots at the top right, **Resources** (switch on Advanced mode in your profile if
+   it is not there), **Add resource**: URL `/local/intranet-chat-card.js?v=0.3.0`, type **JavaScript module**. Reload
+   the app (pull down, or close and open it).
+3. Settings, Dashboards, **Add dashboard**, New dashboard from scratch, name it **Messages**, icon `mdi:message`. Open
+   it, Edit, the pencil of the view: view type **Panel (single card)**. Add card, Manual:
+
+   ```yaml
+   type: custom:intranet-chat-card
+   full_height: true
+   ```
+
+   (On any other dashboard leave out `full_height`; it is then 560 pixels high.)
+4. To open it as an app: Android, on the Messages dashboard the three dots of the app, **Add to home screen**. iPhone:
+   the app has no such option; Messages is in the side menu.
+
+After an update of the card, change `?v=0.3.0` in the resource to the new version, so the app does not keep the old one.
 
 ### Messages from automations
 

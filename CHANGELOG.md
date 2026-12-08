@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-08
+- **Messages card for your phone** (`card/intranet-chat-card.js`): the chats and a chat as on the screens, with
+  avatars, unread counts, bubbles and a line to type in; live, and with a send key. Install: README, "Messages on your
+  phone, as an app". It takes the place of the entities card.
+- Package: `script.intranet_chat_phone_send` takes `recipient` and `message` (the card sends with them); without them
+  it still sends what the fields hold. Update the package (README, "Set up", step 3).
+
 ## 0.2.3 - 2026-12-07
 - **The popup drawn whole**: over a quiet page it was a pale, see-through card. The first second the popup and the dim
   around it are drawn again four times (as in the Meshtastic chat).
