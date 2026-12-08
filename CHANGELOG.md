@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-08
+- Package: **a message to All screens goes to every phone too** (not back to the one that sent it), titled "<who> to
+  all screens"; Reply on it answers all screens.
+- Messages card: the other phones are in the chats (your own phone is not); lower: it fits the screen with the line
+  to type in in view, 440 pixels on an ordinary dashboard, `height:` to set your own.
+
 ## 0.3.0 - 2026-12-08
 - **Messages card for your phone** (`card/intranet-chat-card.js`): the chats and a chat as on the screens, with
   avatars, unread counts, bubbles and a line to type in; live, and with a send key. Install: README, "Messages on your

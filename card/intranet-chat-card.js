@@ -9,11 +9,12 @@
  *   type: custom:intranet-chat-card
  *   title: Messages          # optional
  *   full_height: true        # optional: fill the view (a dashboard in panel mode, to open as an app)
+ *   height: 400px            # optional: a height of your own (CSS)
  *
  * https://github.com/tbonesteakwithtartar/intranet-chat
  */
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const CONTACTS = "sensor.intranet_chat_contacts";
 const LOG = "sensor.intranet_chat_log";
 const MAX_TEXT = 200;
@@ -74,11 +75,11 @@ class IntranetChatCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 8;
+    return 7;
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 8, min_rows: 6 };
+    return { columns: 12, rows: 7, min_rows: 5 };
   }
 
   set hass(hass) {
@@ -158,13 +159,19 @@ class IntranetChatCard extends HTMLElement {
 
   _build() {
     const full = this._config.full_height;
+    // Full height: the screen less the app's bar and a margin; dvh follows the keyboard on a phone. Else 440 pixels,
+    // but never more than fits on the screen, so the line to type in is always in view.
+    const fit = "calc(100dvh - var(--header-height, 56px) - 24px)";
+    const height = this._config.height || (full ? fit : "440px");
+    const maxHeight = fit;
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; --ic-accent: var(--intranet-chat-accent, #0a84ff); --ic-radius: 18px; }
-        ha-card { display: flex; flex-direction: column; overflow: hidden; height: ${full ? "calc(100vh - var(--header-height, 56px) - 16px)" : "560px"}; }
-        .bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 40px;
+        ha-card { display: flex; flex-direction: column; overflow: hidden; height: ${height.replace("dvh", "vh")}; height: ${height};
+                  max-height: ${maxHeight.replace("dvh", "vh")}; max-height: ${maxHeight}; }
+        .bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 40px;
                border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
-        .bar h1 { margin: 0; font-size: 22px; font-weight: 700; flex: 1; color: var(--primary-text-color); }
+        .bar h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; color: var(--primary-text-color); }
         .back { border: 0; background: none; color: var(--ic-accent); font-size: 28px; line-height: 1; padding: 0 6px 0 0;
                 cursor: pointer; min-width: 32px; min-height: 40px; }
         .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -173,15 +180,15 @@ class IntranetChatCard extends HTMLElement {
         .who span.on { color: #30d158; }
         .avatar { flex: none; border-radius: 50%; color: #fff; font-weight: 600; display: flex; align-items: center;
                   justify-content: center; position: relative; }
-        .avatar.big { width: 46px; height: 46px; font-size: 17px; }
+        .avatar.big { width: 42px; height: 42px; font-size: 16px; }
         .avatar.small { width: 36px; height: 36px; font-size: 14px; }
         .avatar .dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%;
                        background: #30d158; border: 2px solid var(--card-background-color, #fff); }
         .body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; }
+        .row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; cursor: pointer; }
         .row:active { background: rgba(127,127,127,.12); }
         .row .text { flex: 1; min-width: 0; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.2));
-                     padding-bottom: 10px; margin-bottom: -10px; }
+                     padding-bottom: 8px; margin-bottom: -8px; }
         .row .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
         .row .name { font-size: 17px; font-weight: 600; color: var(--primary-text-color); white-space: nowrap;
                      overflow: hidden; text-overflow: ellipsis; }
@@ -331,8 +338,11 @@ class IntranetChatCard extends HTMLElement {
 
   _drawInbox(me, contacts, chats) {
     const entries = this._entries();
-    // Everyone in the list in its order (not this phone itself), then chats with someone who is not, newest first.
-    const keys = entries.map((c) => c.key).filter((k) => k !== me && !k.startsWith("p:"));
+    // Everyone in the list in its order and the other phones (not this phone itself), then chats with someone who
+    // is in neither, newest first.
+    const keys = [];
+    for (const c of [...entries, ...this._known().filter((x) => x.kind === "p")])
+      if (c.key !== me && !keys.includes(c.key)) keys.push(c.key);
     const extra = [...chats.keys()].filter((k) => !keys.includes(k) && k !== me)
       .sort((a, b) => (chats.get(b).at(-1)?.n || 0) - (chats.get(a).at(-1)?.n || 0));
     const rows = [...keys, ...extra].map((key) => {

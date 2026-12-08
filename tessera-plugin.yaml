@@ -1,7 +1,7 @@
 # Intranet chat: a messenger between your Tessera screens (and your phones), through your own Home Assistant. Every
 # word is a key into translations/<language>.json, part "app". Fields: docs/MANIFEST.md of the plugins repository.
 id: intranet_chat
-version: 0.3.0
+version: 0.3.1
 api: "0.29"
 icon: bell
 maintainer: tbonesteakwithtartar
