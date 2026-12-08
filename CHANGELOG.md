@@ -1,5 +1,10 @@
 # Changelog
 
+## Installer - 2026-12-08
+- `install.sh`: Home Assistant's side in one line from the Terminal & SSH add-on (packages, settings file, package,
+  phone card with its resource and a Messages dashboard, check and restart). Undoes its change when the check fails;
+  running it again updates.
+
 ## 0.4.0 - 2026-12-08
 - **The popup's message in a bubble**, grey and rounded as in the chat, in the larger font (21 for 16 on the standard
   look).

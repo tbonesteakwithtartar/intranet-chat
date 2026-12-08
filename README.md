@@ -25,11 +25,13 @@ Chat between your Tessera screens, and with your phones, through your own Home A
   messages and gives each screen back what is its own.
 
 ```
+install.sh                                               sets up Home Assistant in one go (Set up, Quick)
 tessera-plugin.yaml  plugin.yaml  parts/chime.yaml       the plugin: Tessera reads it from this repository
 translations/en.json
 components/intranet_chat/                                __init__.py, intranet_chat.cpp/.h, sounds/*.wav
 homeassistant/intranet_chat.yaml                         -> /homeassistant/packages/ (do not edit)
 homeassistant/intranet_chat_config.example.yaml          -> /homeassistant/intranet_chat_config.yaml (yours)
+card/intranet-chat-card.js                               -> /homeassistant/www/ (the phone card)
 ```
 
 ## How it works
@@ -51,6 +53,19 @@ Every screen with the plugin joins the list by itself the first time it starts.
 You need Tessera on a screen with PSRAM (the Guition 4848S040 has it), and the Home Assistant app on a phone if you
 want to chat with it. Every command below is for the **Terminal & SSH** add-on (Settings, Add-ons); paste them one at
 a time.
+
+### Quick: the installer
+
+In the Terminal & SSH add-on, paste this one line:
+
+    bash <(wget -qO- https://raw.githubusercontent.com/tbonesteakwithtartar/intranet-chat/main/install.sh)
+
+It does steps 1 to 3 below and the phone card (resource and a **Messages** dashboard in the sidebar), checks the
+configuration and restarts Home Assistant. A check that fails puts everything back and restarts nothing; a
+`configuration.yaml` it cannot change safely it leaves alone and tells you what to do. Running it again later is an
+update. At the end it lists what is left by hand: step 5 (the plugin on each screen) and your phone.
+
+The steps below are the same by hand.
 
 ### 1. Switch on packages
 
@@ -174,10 +189,9 @@ The changes of each version are in `CHANGELOG.md`; it says when the package or t
 
 - **The plugin**: Tessera, the screen, Plugins tab, Intranet chat: **Update** when it is offered, else **Build again**
   (it fetches the newest version from this repository at once and rebuilds the screen). Settings and tiles stay.
-- **The package** (Home Assistant): the `wget` of step 3 again, then `ha core check` and `ha core restart`. Your
-  settings file is not touched.
-- **The phone card**: the `wget` of "Messages on your phone" again, and the new version at the end of the resource URL
-  (`?v=0.4.0`), then close and open the app.
+- **The package and the phone card**: the installer line again (it keeps your settings file and dashboard, and moves
+  the card's resource to the new version), then close and open the app. By hand: the `wget` of step 3 and of
+  "Messages on your phone", `ha core check`, `ha core restart`, and the new version at the end of the resource URL.
 
 ## Settings
 
