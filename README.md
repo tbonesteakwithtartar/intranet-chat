@@ -12,12 +12,15 @@ Chat between your Tessera screens, and with your phones, through your own Home A
 - **Edit**: remove someone from the list (the red disc, then Remove), rename (tap the name; for every screen), **Move** (then
   Here on the place it goes), and **Add screen or phone** for what is not on the list. The order stays as you set it:
   a new message never moves a chat.
-- **A popup** for a new message: who sent it, what, the chime that played, and **Dismiss** and **Reply** (Reply opens
-  the chat with the keyboard). A screen that is dark lights up for it.
+- **A popup** for a new message: who sent it, the message in a bubble, the chime that played, and **Dismiss** and
+  **Reply** (Reply opens the chat with the keyboard). A screen that is dark lights up for it. It goes by itself after
+  the time you set (30 seconds at first; 0 keeps it until you dismiss it).
 - **A chime** on a screen with a speaker: Ding-dong, Soft or Knock, its volume, for all messages or only those to this
   screen, and quiet hours. Under the bell at the top of the inbox, and on the screen's settings page.
 - **Phones**: a message to a phone comes as a notification of the Home Assistant app, with a **Reply** field; what you
-  type there comes back in the chat on the screen.
+  type there comes back in the chat on the screen. A message to All screens goes to every phone too.
+- **Messages on the phone as an app**: a dashboard card in the same style as the screens (chats, bubbles, unread
+  counts), to put on your phone's home screen.
 - **History after a restart**, and anything a screen missed while it was off: Home Assistant keeps the last 60
   messages and gives each screen back what is its own.
 
@@ -45,7 +48,9 @@ Every screen with the plugin joins the list by itself the first time it starts.
 
 ## Set up
 
-You need Tessera, and the Home Assistant app on a phone if you want to chat with it.
+You need Tessera on a screen with PSRAM (the Guition 4848S040 has it), and the Home Assistant app on a phone if you
+want to chat with it. Every command below is for the **Terminal & SSH** add-on (Settings, Add-ons); paste them one at
+a time.
 
 ### 1. Switch on packages
 
@@ -60,7 +65,13 @@ From the Terminal & SSH app:
     mkdir -p /homeassistant/packages
     printf '\nhomeassistant:\n  packages: !include_dir_named packages\n' >> /homeassistant/configuration.yaml
 
-(Skip the `printf` line if `packages:` is already there, for example from the Meshtastic chat.)
+Check first with `grep -n "homeassistant:\|packages:" /homeassistant/configuration.yaml`:
+
+- nothing found: run the `printf` line;
+- `packages:` found: skip the `printf` line, packages are already on;
+- only `homeassistant:` found (with your name, location or the like under it): do **not** run the `printf` line (a
+  second `homeassistant:` breaks the configuration). Add the line `  packages: !include_dir_named packages`, two
+  spaces in, under the existing `homeassistant:` with the File editor add-on.
 
 ### 2. Your settings file
 
@@ -83,6 +94,8 @@ give it a name of your own.
   (`n: 1`).
 - `script.intranet_chat_history` with `screen: s:test` answers that message.
 - Afterwards take the test screen off the list again: `op: remove`, `key: s:test`.
+
+If `ha core check` reports an error, do not restart: fix what it names first (see "If something does not work").
 
 ### 5. The plugin on each screen
 
@@ -126,7 +139,7 @@ in that phone's chat and the answer comes back there. A login without a phone se
    ```
 
 2. Settings, Dashboards, the three dots at the top right, **Resources** (switch on Advanced mode in your profile if
-   it is not there), **Add resource**: URL `/local/intranet-chat-card.js?v=0.3.2`, type **JavaScript module**. Reload
+   it is not there), **Add resource**: URL `/local/intranet-chat-card.js?v=0.4.0`, type **JavaScript module**. Reload
    the app (pull down, or close and open it).
 3. Settings, Dashboards, **Add dashboard**, New dashboard from scratch, name it **Messages**, icon `mdi:message`. Open
    it, Edit, the pencil of the view: view type **Panel (single card)**. Add card, Manual:
@@ -140,7 +153,7 @@ in that phone's chat and the answer comes back there. A login without a phone se
 4. To open it as an app: Android, on the Messages dashboard the three dots of the app, **Add to home screen**. iPhone:
    the app has no such option; Messages is in the side menu.
 
-After an update of the card, change `?v=0.3.2` in the resource to the new version, so the app does not keep the old one.
+After an update of the card, change `?v=0.4.0` in the resource to the new version, so the app does not keep the old one.
 
 ### Messages from automations
 
@@ -154,6 +167,17 @@ data:
   to: all                    # or s:guition-kitchen
   text: Someone is at the front door
 ```
+
+## Updating
+
+The changes of each version are in `CHANGELOG.md`; it says when the package or the card changed too.
+
+- **The plugin**: Tessera, the screen, Plugins tab, Intranet chat: **Update** when it is offered, else **Build again**
+  (it fetches the newest version from this repository at once and rebuilds the screen). Settings and tiles stay.
+- **The package** (Home Assistant): the `wget` of step 3 again, then `ha core check` and `ha core restart`. Your
+  settings file is not touched.
+- **The phone card**: the `wget` of "Messages on your phone" again, and the new version at the end of the resource URL
+  (`?v=0.4.0`), then close and open the app.
 
 ## Settings
 
@@ -180,7 +204,11 @@ and in the editor (the plugin's details on the screen's Plugins tab, "On this sc
 | Send says Not sent | "Allow the device to perform Home Assistant actions"; Scripts, Intranet chat send, Traces. |
 | A phone gets nothing | Developer tools, Actions: does `notify.mobile_app_<phone>` exist? Its end is the key `p:<phone>`; list it under `phones:` in your settings file when it differs from the device's name. |
 | No chime on the Guition 4848S040 | The NS4168 speaker plugin, the links on R21 to R23, and a speaker on the Speak connector. |
-| The build fails | Send the last lines of the build log. |
+| The build fails | The last lines of the build log; open an issue on this repository with them. |
+| The phone card says the package is missing | Step 3 and a restart: `sensor.intranet_chat_contacts` and `sensor.intranet_chat_log` must exist. |
+| The phone card shows an old version, or "Custom element doesn't exist" | The resource URL (`/local/intranet-chat-card.js?v=...`, JavaScript module), a new `?v=` after an update, close and open the app. |
+| My own phone is not in the phone card's chats | As meant: you do not chat with yourself. Your person (Settings, People) needs the app's device tracker, so the card knows which phone you are. |
+| The screen buzzes, also without a speaker | Not this plugin: the backlight. Tessera, the screen's Settings, Extras, Backlight PWM 20 kHz. |
 
 ## Limits
 
