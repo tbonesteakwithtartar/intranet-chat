@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 - 2026-12-08
+- **Dutch**: the screen, the editor, the README and the changelog.
+- A picture for the Plugins page, and a preview for the editor and the bench.
+
 ## 0.4.1 - 2026-12-08
 - **Installer** (`install.sh`): Home Assistant's side in one line from the Terminal & SSH add-on (packages, settings
   file, package, phone card with its resource and a Messages dashboard, check and restart). It undoes its change when

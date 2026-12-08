@@ -1,0 +1,56 @@
+# What the bench shows (docs/PREVIEW.md of the plugins repository): the Messages tile with a household's chats, and
+# without its two sensors chosen. The screen's own name on the bench is not one of these, so the chats are All screens
+# and the screens' messages to everyone.
+tiles:
+  - tile: inbox
+    name: Messages
+    options:
+      messages: sensor.intranet_chat_inbox
+      contacts: sensor.intranet_chat_contacts
+      q1: On my way
+      q2: OK
+      q3: 5 min
+      q4: Thanks
+  - tile: inbox
+    name: Not set up
+    sizes: [2x2]
+
+states:
+  sensor.intranet_chat_inbox:
+    state: "{now-1m}"
+    attributes:
+      kind: msg
+      n: 7
+      f: s:guition-kitchen
+      to: all
+      s: Kitchen
+      t: "{epoch-1m}"
+      p1: Dinner is ready in ten minutes!
+      p2: ""
+      p3: ""
+      p4: ""
+      p5: ""
+  sensor.intranet_chat_contacts:
+    state: "5"
+    attributes:
+      entries:
+        - all|All screens|a|1
+        - s:guition-kitchen|Kitchen|s|1
+        - s:guition-hall|Hall|s|1
+        - s:guition-attic|Attic|s|0
+        - p:pixel_7|Thom's phone|p|1
+      known: []
+
+commands:
+  "call_service:script.intranet_chat_history":
+    script.intranet_chat_history:
+      c: s:bench
+      since: 0
+      w: ""
+      top: 7
+      m:
+        - { n: 3, f: s:guition-hall, to: all, s: Hall, t: "{epoch-2h}", p1: Who has the car keys? }
+        - { n: 4, f: s:guition-attic, to: all, s: Attic, t: "{epoch-2h}", p1: Top drawer in the hall }
+        - { n: 5, f: p:pixel_7, to: all, s: Thom's phone, t: "{epoch-25m}", p1: Leaving work now, p2: home around six }
+        - { n: 6, f: s:guition-hall, to: all, s: Hall, t: "{epoch-20m}", p1: Can you bring bread? }
+        - { n: 7, f: s:guition-kitchen, to: all, s: Kitchen, t: "{epoch-1m}", p1: Dinner is ready in ten minutes! }

@@ -1,4 +1,4 @@
-# Intranet chat for Tessera (version 0.4.1)
+# Intranet chat for Tessera (version 0.4.2)
 
 Chat between your Tessera screens, and with your phones, through your own Home Assistant. Nothing leaves your network.
 
@@ -27,7 +27,8 @@ Chat between your Tessera screens, and with your phones, through your own Home A
 ```
 install.sh                                               sets up Home Assistant in one go (Set up, Quick)
 tessera-plugin.yaml  plugin.yaml  parts/chime.yaml       the plugin: Tessera reads it from this repository
-translations/en.json
+translations/en.json nl.json   README.nl.md  CHANGELOG.nl.md
+preview.yaml  store.png                                  the editor's preview and the picture on the Plugins page
 components/intranet_chat/                                __init__.py, intranet_chat.cpp/.h, sounds/*.wav
 homeassistant/intranet_chat.yaml                         -> /homeassistant/packages/ (do not edit)
 homeassistant/intranet_chat_config.example.yaml          -> /homeassistant/intranet_chat_config.yaml (yours)
@@ -223,6 +224,12 @@ and in the editor (the plugin's details on the screen's Plugins tab, "On this sc
 | The phone card shows an old version, or "Custom element doesn't exist" | The resource URL (`/local/intranet-chat-card.js?v=...`, JavaScript module), a new `?v=` after an update, close and open the app. |
 | My own phone is not in the phone card's chats | As meant: you do not chat with yourself. Your person (Settings, People) needs the app's device tracker, so the card knows which phone you are. |
 | The screen buzzes, also without a speaker | Not this plugin: the backlight. Tessera, the screen's Settings, Extras, Backlight PWM 20 kHz. |
+
+## Boards tried
+
+Guition ESP32-S3-4848S040 (4 inches, 480 x 480) with the NS4168 speaker plugin, and the phone card in the Home
+Assistant app on Android. The layout follows the screen's size, so other boards with PSRAM should work; tell me in an
+issue how it went.
 
 ## Limits
 
